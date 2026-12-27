@@ -1,0 +1,16 @@
+{
+  "packageId": "com.subhkhabar.news",
+  "host": "subhkhabar.com",
+  "name": "Subhkhabar",
+  "launcherName": "Subhkhabar",
+  "display": "standalone",
+  "themeColor": "#C81E1E",
+  "navigationColor": "#141414",
+  "backgroundColor": "#FFFFFF",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://subhkhabar.com/images/pwa-512x512.png",
+  "maskableIconUrl": "https://subhkhabar.com/images/pwa-maskable-512x512.png",
+  "webManifestUrl": "https://subhkhabar.com/manifest.webmanifest",
+  "orientation": "portrait-primary"
+}

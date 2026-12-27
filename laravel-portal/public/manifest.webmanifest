@@ -1,0 +1,34 @@
+{
+  "id": "/",
+  "name": "Subhkhabar — शुभखबर समाचार पोर्टल",
+  "short_name": "Subhkhabar",
+  "description": "ताजा नेपाली समाचार, मल्टिमिडिया, संस्कृति, स्थानीय तह र अनलाइन खेलकुद सहितको डिजिटल पोर्टल।",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#c81e1e",
+  "background_color": "#ffffff",
+  "lang": "ne",
+  "categories": ["news", "magazines"],
+  "icons": [
+    {
+      "src": "/images/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/images/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/images/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

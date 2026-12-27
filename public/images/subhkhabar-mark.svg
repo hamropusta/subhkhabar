@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Subhkhabar Logo">
+  <rect width="64" height="64" rx="4" fill="#c81e1e"/>
+  <rect x="0" y="56" width="64" height="8" rx="0" fill="#991b1b"/>
+  <!-- Stylized rising auspicious sun + bold geometric S beacon -->
+  <path d="M18 32a14 14 0 0 1 28 0" fill="#ffffff" opacity="0.24"/>
+  <circle cx="32" cy="30" r="8" fill="#ffffff"/>
+  <path d="M14 40h36v4H14z" fill="#ffffff"/>
+  <path d="M18 47h28v3.5H18z" fill="#fde68a"/>
+  <!-- Crisp sun rays -->
+  <rect x="30.5" y="10" width="3" height="7" fill="#fde68a"/>
+  <rect x="15.5" y="16" width="3" height="6" transform="rotate(-40 17 19)" fill="#ffffff"/>
+  <rect x="45.5" y="16" width="3" height="6" transform="rotate(40 47 19)" fill="#ffffff"/>
+</svg>

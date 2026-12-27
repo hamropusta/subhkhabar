@@ -1,0 +1,6 @@
+{
+  "name": "News Design 11 — Nepali Multimedia News Portal",
+  "description": "A dynamic, responsive Nepali multimedia news portal and editorial CMS inspired by News Design 11, featuring breaking stories, video journalism, podcasts, shorts, photo galleries, dynamic advertisements, and role-based publishing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

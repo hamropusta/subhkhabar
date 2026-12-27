@@ -1,0 +1,420 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'dipimafauja@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalBool(data, key) {
+      return !(key in data) || (data[key] is bool);
+    }
+
+    function isOptionalInt(data, key, minVal, maxVal) {
+      return !(key in data) || (data[key] is int && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    // --- Validation Blueprints ---
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'role', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() > 3 && data.email.size() <= 200 &&
+        data.role in ['super_admin', 'admin', 'editor', 'reporter', 'author'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'role', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() > 0 && data.displayName.size() <= 120 &&
+        data.email is string && data.email.size() > 3 && data.email.size() <= 200 &&
+        isOptionalString(data, 'photoURL', 600) &&
+        data.role in ['reader', 'author', 'reporter', 'editor', 'admin', 'super_admin'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['slug', 'nameNp', 'nameEn', 'order', 'isActive', 'updatedAt']) &&
+        data.keys().hasOnly(['slug', 'nameNp', 'nameEn', 'order', 'isActive', 'description', 'updatedAt']) &&
+        data.slug is string && data.slug.size() > 0 && data.slug.size() <= 80 && data.slug.matches('^[a-z0-9\\-]+$') &&
+        data.nameNp is string && data.nameNp.size() > 0 && data.nameNp.size() <= 80 &&
+        data.nameEn is string && data.nameEn.size() > 0 && data.nameEn.size() <= 80 &&
+        data.order is int && data.order >= 0 && data.order <= 999 &&
+        data.isActive is bool &&
+        isOptionalString(data, 'description', 300) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAuthor(data) {
+      return data.keys().hasAll(['name', 'role', 'initials', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'role', 'bio', 'avatarUrl', 'initials', 'updatedAt']) &&
+        data.name is string && data.name.size() > 0 && data.name.size() <= 120 &&
+        data.role is string && data.role.size() > 0 && data.role.size() <= 80 &&
+        isOptionalString(data, 'bio', 600) &&
+        isOptionalString(data, 'avatarUrl', 600) &&
+        data.initials is string && data.initials.size() > 0 && data.initials.size() <= 4 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidArticle(data) {
+      return data.keys().hasAll([
+        'title', 'slug', 'excerpt', 'content', 'categorySlug', 'categoryNameNp',
+        'authorName', 'imageUrl', 'status', 'sectionPlacement', 'publishedDateNp',
+        'views', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'title', 'subtitle', 'slug', 'excerpt', 'content', 'categoryId',
+        'categorySlug', 'categoryNameNp', 'categorySlugs', 'categoryNamesNp', 'province', 'kicker', 'authorId', 'authorName',
+        'authorAvatar', 'imageUrl', 'imageCaption', 'videoUrl', 'audioUrl',
+        'tags', 'status', 'sectionPlacement', 'isBreaking', 'isFeatured',
+        'isPopular', 'publishedDateNp', 'views', 'seoTitle', 'seoDescription',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.title is string && data.title.size() > 0 && data.title.size() <= 240 &&
+      isOptionalString(data, 'subtitle', 320) &&
+      data.slug is string && data.slug.size() > 0 && data.slug.size() <= 140 &&
+      data.excerpt is string && data.excerpt.size() <= 600 &&
+      data.content is string && data.content.size() <= 20000 &&
+      isOptionalString(data, 'categoryId', 128) &&
+      data.categorySlug is string && data.categorySlug.size() > 0 && data.categorySlug.size() <= 80 &&
+      data.categoryNameNp is string && data.categoryNameNp.size() > 0 && data.categoryNameNp.size() <= 80 &&
+      (!('categorySlugs' in data) || (data.categorySlugs is list && data.categorySlugs.size() <= 10 && (data.categorySlugs.size() == 0 || data.categorySlugs[0] is string))) &&
+      (!('categoryNamesNp' in data) || (data.categoryNamesNp is list && data.categoryNamesNp.size() <= 10 && (data.categoryNamesNp.size() == 0 || data.categoryNamesNp[0] is string))) &&
+      isOptionalString(data, 'province', 40) &&
+      isOptionalString(data, 'kicker', 80) &&
+      isOptionalString(data, 'authorId', 128) &&
+      data.authorName is string && data.authorName.size() > 0 && data.authorName.size() <= 120 &&
+      isOptionalString(data, 'authorAvatar', 600) &&
+      data.imageUrl is string && data.imageUrl.size() <= 600 &&
+      isOptionalString(data, 'imageCaption', 300) &&
+      isOptionalString(data, 'videoUrl', 600) &&
+      isOptionalString(data, 'audioUrl', 600) &&
+      (!('tags' in data) || (data.tags is list && data.tags.size() <= 10 && (data.tags.size() == 0 || data.tags[0] is string))) &&
+      data.status in ['published', 'draft', 'scheduled'] &&
+      data.sectionPlacement is string && data.sectionPlacement.size() > 0 && data.sectionPlacement.size() <= 60 &&
+      isOptionalBool(data, 'isBreaking') &&
+      isOptionalBool(data, 'isFeatured') &&
+      isOptionalBool(data, 'isPopular') &&
+      data.publishedDateNp is string && data.publishedDateNp.size() > 0 && data.publishedDateNp.size() <= 80 &&
+      data.views is int && data.views >= 0 && data.views <= 100000000 &&
+      isOptionalString(data, 'seoTitle', 180) &&
+      isOptionalString(data, 'seoDescription', 360) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidMediaItem(data) {
+      return data.keys().hasAll([
+        'title', 'kind', 'groupKey', 'groupLabelNp', 'thumbnailUrl',
+        'publishedDateNp', 'isActive', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'title', 'kind', 'groupKey', 'groupLabelNp', 'description',
+        'thumbnailUrl', 'mediaUrl', 'duration', 'publishedDateNp',
+        'order', 'isActive', 'galleryImages', 'updatedAt'
+      ]) &&
+      data.title is string && data.title.size() > 0 && data.title.size() <= 220 &&
+      data.kind in ['video', 'short', 'podcast', 'playlist', 'gallery', 'audio'] &&
+      data.groupKey is string && data.groupKey.size() > 0 && data.groupKey.size() <= 60 &&
+      data.groupLabelNp is string && data.groupLabelNp.size() > 0 && data.groupLabelNp.size() <= 80 &&
+      isOptionalString(data, 'description', 1200) &&
+      data.thumbnailUrl is string && data.thumbnailUrl.size() <= 600 &&
+      isOptionalString(data, 'mediaUrl', 600) &&
+      isOptionalString(data, 'duration', 20) &&
+      data.publishedDateNp is string && data.publishedDateNp.size() > 0 && data.publishedDateNp.size() <= 80 &&
+      isOptionalInt(data, 'order', 0, 999) &&
+      data.isActive is bool &&
+      (!('galleryImages' in data) || (data.galleryImages is list && data.galleryImages.size() <= 12 && (data.galleryImages.size() == 0 || data.galleryImages[0] is map))) &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAdvertisement(data) {
+      return data.keys().hasAll([
+        'title', 'position', 'sizeLabel', 'isActive', 'impressions', 'clicks', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'title', 'position', 'sizeLabel', 'imageUrl', 'targetUrl',
+        'startDate', 'expiryDate', 'isActive', 'impressions', 'clicks', 'updatedAt'
+      ]) &&
+      data.title is string && data.title.size() > 0 && data.title.size() <= 120 &&
+      data.position is string && data.position.size() > 0 && data.position.size() <= 60 &&
+      data.sizeLabel is string && data.sizeLabel.size() > 0 && data.sizeLabel.size() <= 40 &&
+      isOptionalString(data, 'imageUrl', 600) &&
+      isOptionalString(data, 'targetUrl', 600) &&
+      isOptionalString(data, 'startDate', 40) &&
+      isOptionalString(data, 'expiryDate', 40) &&
+      data.isActive is bool &&
+      data.impressions is int && data.impressions >= 0 && data.impressions <= 100000000 &&
+      data.clicks is int && data.clicks >= 0 && data.clicks <= 100000000 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidComment(data) {
+      return data.keys().hasAll(['articleId', 'authorUid', 'authorName', 'body', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['articleId', 'authorUid', 'authorName', 'body', 'status', 'createdAt']) &&
+        isValidId(data.articleId) &&
+        isValidId(data.authorUid) &&
+        data.authorName is string && data.authorName.size() > 0 && data.authorName.size() <= 120 &&
+        data.body is string && data.body.size() > 0 && data.body.size() <= 1200 &&
+        data.status in ['approved', 'pending', 'hidden'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSubscriber(data) {
+      return data.keys().hasAll(['email', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'createdAt']) &&
+        data.email is string && data.email.size() > 4 && data.email.size() <= 200 &&
+        data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+        'siteName', 'editorialEmail', 'director', 'editorInChief', 'registrationNo', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'siteName', 'tagline', 'address', 'phone1', 'phone2', 'editorialEmail',
+        'adsEmail', 'director', 'editorInChief', 'registrationNo', 'updatedAt'
+      ]) &&
+      data.siteName is string && data.siteName.size() > 0 && data.siteName.size() <= 120 &&
+      isOptionalString(data, 'tagline', 220) &&
+      isOptionalString(data, 'address', 220) &&
+      isOptionalString(data, 'phone1', 60) &&
+      isOptionalString(data, 'phone2', 60) &&
+      data.editorialEmail is string && data.editorialEmail.size() > 4 && data.editorialEmail.size() <= 160 &&
+      isOptionalString(data, 'adsEmail', 160) &&
+      data.director is string && data.director.size() > 0 && data.director.size() <= 120 &&
+      data.editorInChief is string && data.editorInChief.size() > 0 && data.editorInChief.size() <= 120 &&
+      data.registrationNo is string && data.registrationNo.size() > 0 && data.registrationNo.size() <= 120 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidCultureEntry(data) {
+      return data.keys().hasAll([
+        'nameNp', 'nameEn', 'group', 'regionNp', 'regionEn',
+        'languageNp', 'languageEn', 'festivalsNp', 'festivalsEn',
+        'traditionNp', 'traditionEn', 'descriptionNp', 'descriptionEn', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'nameNp', 'nameEn', 'group', 'regionNp', 'regionEn',
+        'languageNp', 'languageEn', 'festivalsNp', 'festivalsEn',
+        'traditionNp', 'traditionEn', 'descriptionNp', 'descriptionEn', 'updatedAt'
+      ]) &&
+      data.nameNp is string && data.nameNp.size() > 0 && data.nameNp.size() <= 120 &&
+      data.nameEn is string && data.nameEn.size() > 0 && data.nameEn.size() <= 120 &&
+      data.group in ['janajati', 'khas_arya', 'madhesi', 'other'] &&
+      data.regionNp is string && data.regionNp.size() <= 200 &&
+      data.regionEn is string && data.regionEn.size() <= 200 &&
+      data.languageNp is string && data.languageNp.size() <= 200 &&
+      data.languageEn is string && data.languageEn.size() <= 200 &&
+      data.festivalsNp is string && data.festivalsNp.size() <= 300 &&
+      data.festivalsEn is string && data.festivalsEn.size() <= 300 &&
+      data.traditionNp is string && data.traditionNp.size() <= 400 &&
+      data.traditionEn is string && data.traditionEn.size() <= 400 &&
+      data.descriptionNp is string && data.descriptionNp.size() <= 4000 &&
+      data.descriptionEn is string && data.descriptionEn.size() <= 4000 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidCalendarEvent(data) {
+      return data.keys().hasAll([
+        'ownerUid', 'title', 'dateStr', 'category', 'completed', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerUid', 'title', 'dateStr', 'timeStr', 'note', 'category', 'completed', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.ownerUid) &&
+      data.title is string && data.title.size() > 0 && data.title.size() <= 180 &&
+      data.dateStr is string && data.dateStr.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+      isOptionalString(data, 'timeStr', 20) &&
+      isOptionalString(data, 'note', 600) &&
+      data.category in ['personal', 'reminder', 'meeting', 'festival'] &&
+      data.completed is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId) && isAdmin() && isValidAdminRecord(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(adminId) && isValidAdminRecord(incoming()) && isAdmin() && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(adminId) && isAdmin();
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isVerified() && isValidUserProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (incoming().role == 'reader' || isAdmin());
+      allow update: if isValidId(userId) && isValidUserProfile(incoming()) && isVerified() &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId) && (existing().isActive == true || isAdmin());
+      allow list: if resource.data.isActive == true || isAdmin();
+      allow create: if isValidId(categoryId) && isAdmin() && isValidCategory(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidId(categoryId) && isValidCategory(incoming()) && isAdmin() && incoming().updatedAt == request.time;
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    match /authors/{authorId} {
+      allow get: if isValidId(authorId);
+      allow list: if true;
+      allow create: if isValidId(authorId) && isAdmin() && isValidAuthor(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidId(authorId) && isValidAuthor(incoming()) && isAdmin() && incoming().updatedAt == request.time;
+      allow delete: if isValidId(authorId) && isAdmin();
+    }
+
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId) && (existing().status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isValidId(articleId) && isAdmin() && isValidArticle(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(articleId) && isValidArticle(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isVerified() &&
+            existing().status == 'published' &&
+            incoming().views == existing().views + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['views', 'updatedAt']))
+        );
+      allow delete: if isValidId(articleId) && isAdmin();
+    }
+
+    match /media/{mediaId} {
+      allow get: if isValidId(mediaId) && (existing().isActive == true || isAdmin());
+      allow list: if resource.data.isActive == true || isAdmin();
+      allow create: if isValidId(mediaId) && isAdmin() && isValidMediaItem(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidId(mediaId) && isValidMediaItem(incoming()) && isAdmin() && incoming().updatedAt == request.time;
+      allow delete: if isValidId(mediaId) && isAdmin();
+    }
+
+    match /advertisements/{adId} {
+      allow get: if isValidId(adId) && (existing().isActive == true || isAdmin());
+      allow list: if resource.data.isActive == true || isAdmin();
+      allow create: if isValidId(adId) && isAdmin() && isValidAdvertisement(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidId(adId) && isValidAdvertisement(incoming()) && incoming().updatedAt == request.time && (
+        isAdmin() ||
+        (isVerified() && existing().isActive == true && (
+          (incoming().clicks == existing().clicks + 1 && incoming().diff(existing()).affectedKeys().hasOnly(['clicks', 'updatedAt'])) ||
+          (incoming().impressions == existing().impressions + 1 && incoming().diff(existing()).affectedKeys().hasOnly(['impressions', 'updatedAt']))
+        ))
+      );
+      allow delete: if isValidId(adId) && isAdmin();
+    }
+
+    match /comments/{commentId} {
+      allow get: if isValidId(commentId) && (existing().status == 'approved' || isOwner(existing().authorUid) || isAdmin());
+      allow list: if resource.data.status == 'approved' || (isSignedIn() && resource.data.authorUid == request.auth.uid) || isAdmin();
+      allow create: if isValidId(commentId) && isVerified() && isValidComment(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().status == 'approved' &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/articles/$(incoming().articleId));
+      allow update: if isValidId(commentId) && isValidComment(incoming()) && isAdmin() &&
+        incoming().articleId == existing().articleId &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(commentId) && (isAdmin() || isOwner(existing().authorUid));
+    }
+
+    match /subscribers/{subscriberId} {
+      allow get: if isValidId(subscriberId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(subscriberId) && isValidSubscriber(incoming()) && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(subscriberId) && isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && (settingId == 'site' || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(settingId) && isAdmin() && isValidSiteSettings(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId) && isValidSiteSettings(incoming()) && isAdmin() && incoming().updatedAt == request.time;
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+
+    // Nepal Ethnicities, Languages & Cultures Directory (Public Read, Admin/Editor Write)
+    match /cultures/{cultureId} {
+      allow get: if isValidId(cultureId);
+      allow list: if true;
+      allow create: if isValidId(cultureId) && isAdmin() && isValidCultureEntry(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidId(cultureId) && isValidCultureEntry(incoming()) && isAdmin() && incoming().updatedAt == request.time;
+      allow delete: if isValidId(cultureId) && isAdmin();
+    }
+
+    // Personal Calendar Events & Reminders (Strictly Owner-Isolated PII)
+    match /events/{eventId} {
+      allow get: if isValidId(eventId) && isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow create: if isValidId(eventId) && isVerified() && isValidCalendarEvent(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(eventId) && isValidCalendarEvent(incoming()) && isVerified() &&
+        existing().ownerUid == request.auth.uid &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'dateStr', 'timeStr', 'note', 'category', 'completed', 'updatedAt']);
+      allow delete: if isValidId(eventId) && isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+  }
+}

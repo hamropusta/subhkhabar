@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Playfair Display", "Noto Sans Devanagari", Georgia, serif;
+  --font-sans: "Noto Sans Devanagari", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-ui: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif;
+  --color-ink: #141414;
+  --color-ink-muted: #595959;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f5f5f5;
+  --color-dark-band: #1a1a1a;
+  --color-dark-band-deep: #141414;
+  --color-accent-red: #c81e1e;
+  --color-accent-amber: #b45309;
+  --color-ad-gray: #dedede;
+  --color-rule: #e5e5e5;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: #ffffff;
+    color: #141414;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+}
+
+.font-masthead {
+  font-family: var(--font-display);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.portal-container {
+  width: 100%;
+  max-width: 1320px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+@media (min-width: 768px) {
+  .portal-container {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+
+/* Smooth Left-to-Right Breaking News Ticker */
+@keyframes ticker-ltr {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+.animate-ticker-ltr {
+  display: flex;
+  width: max-content;
+  animation: ticker-ltr 85s linear infinite;
+}
+
+.ticker-viewport:hover .animate-ticker-ltr {
+  animation-play-state: paused;
+}
+
+/* Editorial scrollbar hiding for horizontal short strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-ticker-ltr {
+    animation: none;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

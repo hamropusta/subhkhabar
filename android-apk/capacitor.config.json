@@ -1,0 +1,13 @@
+{
+  "appId": "com.subhkhabar.news",
+  "appName": "Subhkhabar",
+  "webDir": "dist",
+  "server": {
+    "url": "https://subhkhabar.com",
+    "cleartext": false
+  },
+  "android": {
+    "backgroundColor": "#c81e1e",
+    "allowMixedContent": false
+  }
+}

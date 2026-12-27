@@ -1,0 +1,394 @@
+:root {
+  --ink: #141414;
+  --accent: #c81e1e;
+  --accent-dark: #9b1616;
+  --muted: #6b7280;
+  --border: #e5e5e5;
+  --surface: #f8f8f7;
+  --dark-bg: #171717;
+  --dark-card: #222222;
+}
+
+body {
+  font-family: 'Noto Sans Devanagari', 'Inter', system-ui, -apple-system, sans-serif;
+  color: var(--ink);
+  background: #ffffff;
+  line-height: 1.6;
+}
+
+/* Header & Navigation */
+.masthead-brand {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.masthead-brand span.brand-dot {
+  color: var(--accent);
+}
+.top-utility-link {
+  border: 1px solid #d4d4d4;
+  background: #fff;
+  color: #1f2937;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 11px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+.top-utility-link:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+  background: #f5f5f5;
+}
+.top-utility-link.games-link {
+  border-color: #f3b8b8;
+  color: var(--accent);
+}
+.top-utility-link.games-link:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.cat-nav {
+  scrollbar-width: none;
+}
+.cat-nav::-webkit-scrollbar {
+  display: none;
+}
+.cat-nav a {
+  color: #262626;
+  text-decoration: none;
+  padding: 10px 0;
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.cat-nav a:hover,
+.cat-nav a.active-cat {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+/* Left-to-Right Breaking News Ticker */
+.ticker-bar {
+  background: #141414;
+  color: #fff;
+  height: 48px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid #2a2a2a;
+}
+.ticker-label {
+  background: var(--accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 0 18px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  z-index: 2;
+  letter-spacing: 0.02em;
+}
+.ticker-track {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  animation: ticker-ltr 85s linear infinite;
+}
+.ticker-bar:hover .ticker-track {
+  animation-play-state: paused;
+}
+@keyframes ticker-ltr {
+  0% { transform: translateX(-50%); }
+  100% { transform: translateX(0%); }
+}
+
+/* Province Tabs — override Bootstrap blue .nav-pills completely */
+.province-tabs .nav-link {
+  background: #ffffff;
+  color: #262626 !important;
+  border: 1px solid #d4d4d4;
+  border-radius: 0 !important;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 6px 14px;
+  transition: all 0.15s ease;
+}
+.province-tabs .nav-link:hover {
+  border-color: var(--accent);
+  color: var(--accent) !important;
+  background: #fff5f5;
+}
+.province-tabs .nav-link.active,
+.province-tabs .show > .nav-link {
+  background-color: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: #ffffff !important;
+}
+
+/* Editorial Section Headings */
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 8px;
+  margin-bottom: 20px;
+  gap: 12px;
+}
+.section-head h2 {
+  font-size: 22px;
+  font-weight: 800;
+  margin: 0;
+  position: relative;
+}
+.section-head-accent {
+  border-left: 4px solid var(--accent);
+  padding-left: 10px;
+}
+.section-more {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.section-more:hover {
+  text-decoration: underline;
+}
+
+/* Hero & Banners */
+.hero-card {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: #111;
+  min-height: 430px;
+  color: #fff;
+  text-decoration: none;
+}
+.hero-card img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+.hero-card:hover img {
+  transform: scale(1.03);
+}
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.42) 55%, rgba(0, 0, 0, 0.12) 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 28px;
+}
+.banner-card {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: #141414;
+  min-height: 300px;
+  color: #fff;
+  text-decoration: none;
+}
+.banner-card img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+.banner-card:hover img {
+  transform: scale(1.03);
+}
+
+/* Cards & Media */
+.article-card {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+}
+.article-card .thumb-wrap {
+  overflow: hidden;
+  background: #f0f0f0;
+}
+.article-card img {
+  transition: transform 0.35s ease;
+}
+.article-card:hover img {
+  transform: scale(1.04);
+}
+.article-card:hover .card-title-link {
+  color: var(--accent);
+}
+.kicker-tag {
+  display: inline-block;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  letter-spacing: 0.03em;
+}
+.play-badge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 48px;
+  height: 48px;
+  background: rgba(200, 30, 30, 0.92);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 16px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+/* Dark Editorial Bands */
+.dark-band {
+  background: var(--dark-bg);
+  color: #fff;
+}
+.dark-band .section-head {
+  border-bottom-color: #3f3f46;
+}
+.dark-band .media-card {
+  background: var(--dark-card);
+  border: 1px solid #2e2e32;
+  color: #f5f5f5;
+  text-decoration: none;
+  display: block;
+  height: 100%;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+.dark-band .media-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+/* Advertisements */
+.ad-placeholder {
+  background: #f5f5f4;
+  border: 1px dashed #cfcfcf;
+  color: #737373;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+.ad-banner-img {
+  width: 100%;
+  max-height: 110px;
+  object-fit: cover;
+  display: block;
+  border: 1px solid #e5e5e5;
+}
+.ad-box-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border: 1px solid #e5e5e5;
+}
+
+/* Sanitized Legacy Article Body Typography */
+.article-body {
+  font-size: 18px;
+  line-height: 1.9;
+  color: #1f2937;
+}
+.article-body p {
+  margin-bottom: 1.15rem;
+}
+.article-body h2, .article-body h3, .article-body h4 {
+  font-weight: 700;
+  margin-top: 1.6rem;
+  margin-bottom: 0.7rem;
+  color: #111;
+}
+.article-body blockquote {
+  border-left: 4px solid var(--accent);
+  background: #fafaf9;
+  padding: 14px 18px;
+  margin: 1.25rem 0;
+  color: #374151;
+}
+.article-body img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 1.25rem auto;
+}
+
+/* Interactive Tools */
+.chess-square {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.12s ease;
+}
+.chess-square.selected {
+  outline: 3px solid #c81e1e;
+  outline-offset: -3px;
+}
+.chess-square.valid-target {
+  box-shadow: inset 0 0 0 4px rgba(22, 163, 74, 0.75);
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  background: #e5e5e5;
+  border: 1px solid #e5e5e5;
+}
+.cal-cell {
+  background: #fff;
+  min-height: 62px;
+  padding: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.cal-cell:hover {
+  background: #fff5f5;
+}
+.cal-cell.today {
+  background: #fef2f2;
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.cal-cell.has-event {
+  border-bottom: 3px solid var(--accent);
+}
+.cal-cell.muted-day {
+  background: #f9fafb;
+  color: #9ca3af;
+}
+
+@media (max-width: 576px) {
+  .hero-card { min-height: 300px; }
+  .hero-overlay { padding: 18px; }
+  .chess-square { width: 40px; height: 40px; font-size: 24px; }
+}
